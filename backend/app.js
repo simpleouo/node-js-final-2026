@@ -9,6 +9,7 @@ const packageRouter = require("./routes/package");
 const userRouter = require("./routes/user");
 const adminCoachRouter = require("./routes/adminCoach");
 const publicRouter = require("./routes/public");
+const courseRouter = require("./routes/course");
 
 const app = express();
 app.use(cors());
@@ -31,6 +32,7 @@ app.use("/api/credit-package",packageRouter);
 app.use("/api/users",userRouter);
 app.use("/api/admin/coaches",adminCoachRouter);
 app.use("/api",publicRouter);
+app.use("/api/courses",courseRouter);
 
 // 404 錯誤
 app.use((req, res, next) => {

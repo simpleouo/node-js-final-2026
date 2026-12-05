@@ -2,12 +2,15 @@
 const { DataSource } = require("typeorm");
 const config = require("../config/index");
 
+// entities 中，資料庫表設定好後，需要來這加上
 const User = require("../entities/User");
 const Skill = require("../entities/Skill");
 const Coach = require("../entities/Coach");
 const Package = require("../entities/Package");
 const CoachSkill = require("../entities/CoachSkill");
 const Course = require("../entities/Course");
+const Purchase = require("../entities/Purchase");
+const CourseBooking = require("../entities/CourseBooking");
 
 const dataSource = new DataSource({
   type: "postgres",
@@ -27,7 +30,9 @@ const dataSource = new DataSource({
     Coach,
     Package,
     CoachSkill,
-    Course
+    Course,
+    Purchase,
+    CourseBooking
     // require("../entities/User"),
     // require("../entities/Skill"),
     // ... 把 8 個 Entity 都 require 進來

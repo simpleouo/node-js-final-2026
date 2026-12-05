@@ -1,4 +1,5 @@
 const { EntitySchema } = require("typeorm");
+// 堂數方案表
 module.exports = new EntitySchema({
   name: "Package",
   tableName: "packages",
@@ -35,7 +36,7 @@ module.exports = new EntitySchema({
     },
     created_at: {
         type: "timestamp",
-        createDate: true
+        createDate: true // 新增資料時自動填入當下時間
     }
   }
 });

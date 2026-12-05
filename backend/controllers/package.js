@@ -2,6 +2,8 @@ const { dataSource } = require("../db/data-source");
 const appError = require("../utils/appError");
 const { isValidString } = require("../utils/validUtils");
 
+const purchaseRepo = dataSource.getRepository("Purchase");
+
 const packageController = {
   async getPackage(req, res, next) {
     const packages = await dataSource.getRepository("Package").find({
@@ -25,7 +27,7 @@ const packageController = {
       return;
     }
 
-    const packageRepo = dataSource.getRepository("Package");//這裡是name: "Skill" 不是 tableName 欄位
+    const packageRepo = dataSource.getRepository("Package");//這裡是 name: "Package" 不是 tableName 欄位
     const existing = await packageRepo.findOneBy({ name: name.trim() });
     if (existing) {
       next(appError(409, "資料重複"));
@@ -53,6 +55,32 @@ const packageController = {
       next(error);
     }
   },
+
+  // M5 5-1 購買方案包
+  async buyPackege(req, res, next) {
+    const { packageId } = req.params;
+    const { id } = req.user;
+    if (!isValidString(packageId)) {
+      return next(appError(400, "欄位未填寫正確"));
+    }
+    //先看是否有這方案
+    const packageRepo = dataSource.getRepository("Package");
+    const findPackage = await packageRepo.findOneBy({ id: packageId });
+    if(!findPackage){
+      return next(appError(401, "ID錯誤"));
+    }
+
+    const saveData = {
+      user_id: id,
+      package_id: findPackage.id,
+      purchased_credits: findPackage.credit_amount, //堂數
+      price_paid: findPackage.price //價格
+    }
+    // 新增的話也可不用宣告變數接住;
+    const savePurchase = await purchaseRepo.save(saveData);
+
+    res.json({ status: "success", data: null });
+  }
 };
 
 module.exports = packageController;

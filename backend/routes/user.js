@@ -11,4 +11,7 @@ router.get("/profile", isAuth, userController.getProfile);
 router.put("/profile", isAuth, userController.setProfile);
 router.put("/password", isAuth, userController.setNewPwd);
 
+// M5 5-2 5-3
+router.get("/credit-package", isAuth, userController.userGetPackage);
+
 module.exports = router;

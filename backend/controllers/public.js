@@ -9,14 +9,12 @@ const coachSkillRepo = dataSource.getRepository("CoachSkill");
 
 const publicController = {
     async getCoaches(req, res, next){
-        const { per,page } = req.query;
-        console.log(per,page);
-        console.log(!Number(per));
-        console.log(!Number(page));
+        const { per, page } = req.query;
+
         if( !Number(per) || !Number(page) || per < 1 || page < 1){
             return next(appError(400, "欄位未填寫正確"));
         }
-
+        // 一頁幾筆，需要算從第幾筆開始
         const skipNum = (page - 1) * per;
 
         const coachRepo = dataSource.getRepository("Coach");
@@ -26,7 +24,7 @@ const publicController = {
             take: per, // 限制筆數（Limit）
             skip: skipNum // 跳過筆數（Offset），第幾筆之後開始
         });
-        console.log(coaches);
+
         const coachesList = coaches.map((item)=>{
             return { id: item.id, user_id: item.user_id, name: item.user.name };
         })

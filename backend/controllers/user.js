@@ -5,6 +5,8 @@ const config = require("../config/index");
 const appError = require("../utils/appError");
 const { isValidString, isValidPassword } = require("../utils/validUtils");
 
+const purchaseRepo = dataSource.getRepository("Purchase");
+
 const PW_ERR = "密碼不符合規則，需要包含英文數字大小寫，最短8個字，最長16個字";
 //＊ 需要先寫 entities 檔案，並掛載至db/data-source內，才可以取得資料庫
 const userController = {
@@ -176,6 +178,28 @@ const userController = {
       status: "success",
       data: null
     });
+  },
+
+  // M5 5-2 5-3
+  async userGetPackage(req,res,next){
+    const { id } = req.user;
+    
+    const findPurchase = await purchaseRepo.find({
+      where: { user_id: id },
+      relations: { package: true },
+      order: { purchase_at: "DESC" }
+    });
+
+    const resData = findPurchase.map((item)=>(
+      {
+        name: item.package.name,
+        purchased_credits: item.purchased_credits,
+        price_paid: item.price_paid,
+        purchase_at: item.purchase_at
+      }
+    ));
+
+    res.json({ status: "success", data: resData });
   }
 };
 module.exports = userController;
@@ -204,8 +228,9 @@ module.exports = userController;
 // === typeorm 資料庫溝通方式 ===
 // 1. 取的列表
 // const packages = await dataSource.getRepository("Package").find({
-//      select:{ id: true, name: true, credit_amount: true, price: true},
-//      order: { created_at: "ASC" }
+//      where: { id: id }, // 搜尋條件，撈全部資料的話，不寫此參數
+//      select:{ id: true, name: true, credit_amount: true, price: true}, // 需要顯示欄位
+//      order: { created_at: "ASC" } // 排序
 //  });
 // = 關聯方法 =
 // const coaches = await dataSource.getRepository("Coach").find({
@@ -287,7 +312,7 @@ module.exports = userController;
 // const { skillIds } = req.body; 
 // 一次撈出這兩個技能物件
 // const skills = await skillRepository.findBy({ id: In(skillIds) }); 
-// = 一次儲存多筆 =
+// = 一次新增多筆 =
 // const newLinks = skillIds.map(id => ({
 //     coach_id: coachId,
 //     skill_id: id
@@ -302,6 +327,24 @@ module.exports = userController;
 //    next(appError(400, "ID錯誤"));
 //    return;
 // }
+
+// 5.額外工具應用
+// - 時間判斷
+// const { LessThanOrEqual, MoreThan } = require("typeorm");
+// const courses = await courseRepo.find({
+//   where: {
+//     start_at: LessThanOrEqual(new Date()),
+//     end_at: MoreThan(new Date())
+//   },
+// });
+
+// - 回傳資料筆數計算
+// const used = await courseBookingRepo.count({
+//   where: {
+//     user_id: req.user.id,
+//     cancelled_at: IsNull()
+//   }
+// })
 
 // === 另一種包裝方式 ===
 // const allUser = async(req, res, next)=>{
