@@ -13,5 +13,6 @@ router.put("/password", isAuth, userController.setNewPwd);
 
 // M5 5-2 5-3
 router.get("/credit-package", isAuth, userController.userGetPackage);
+router.get("/courses", isAuth, userController.userGetCourse);
 
 module.exports = router;

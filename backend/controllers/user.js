@@ -6,6 +6,7 @@ const appError = require("../utils/appError");
 const { isValidString, isValidPassword } = require("../utils/validUtils");
 
 const purchaseRepo = dataSource.getRepository("Purchase");
+const bookingRepo = dataSource.getRepository("CourseBooking");
 
 const PW_ERR = "密碼不符合規則，需要包含英文數字大小寫，最短8個字，最長16個字";
 //＊ 需要先寫 entities 檔案，並掛載至db/data-source內，才可以取得資料庫
@@ -180,7 +181,7 @@ const userController = {
     });
   },
 
-  // M5 5-2 5-3
+  // M5 5-2 使用者購買方案紀錄
   async userGetPackage(req,res,next){
     const { id } = req.user;
     
@@ -200,6 +201,37 @@ const userController = {
     ));
 
     res.json({ status: "success", data: resData });
+  },
+  // M5 5-3 課表與剩餘堂數
+  async userGetCourse(req,res,next){
+    const { id } = req.user;
+
+    const findPurchase = await purchaseRepo.findBy({ user_id: id });
+    const totalBuy = findPurchase.reduce((sum,item)=> sum + item.purchased_credits, 0);
+
+    const findBooking = await bookingRepo.find({ 
+      where: { user_id: id },
+      relations: { course: { user: true } }
+    });
+    const usedBooking = findBooking.filter((item)=>item.cancelled_at==null);
+    const usage = usedBooking.length;
+    const remain = totalBuy - usage;
+    const bookingList = findBooking.map((item)=>({
+      course_id: item.course.id,
+      name: item.course.name,
+      start_at: item.course.start_at,
+      end_at: item.course.end_at,
+      meeting_url: item.course.meeting_url,
+      coach_name: item.course.user.name,
+      cancelled_at: item.cancelled_at
+    }));
+    // console.log(findPurchase,findBooking,bookingList);
+    const reaData = {
+      credit_remain: remain,
+      credit_usage: usage,
+      course_booking: bookingList
+    }
+    res.json({ status: "success", data: reaData });
   }
 };
 module.exports = userController;
@@ -235,7 +267,7 @@ module.exports = userController;
 // = 關聯方法 =
 // const coaches = await dataSource.getRepository("Coach").find({
 //   // 1. 修改為物件語法：告訴 TypeORM 要連集（JOIN）哪一個關聯名稱
-//   relations: { user: true }, 
+//   relations: { user: true }, // 這裡的 user 是設定表單欄位 relations.user
 //   // 2. 指定 Coach 以及關聯的 User 表中各自要顯示的欄位
 //   select: {
 //     id: true, experience_years: true, description: true, profile_image_url: true, user_id: true,
@@ -321,7 +353,7 @@ module.exports = userController;
 // await coachSkillRepository.insert(newLinks);
 
 
-//4. 刪除資料
+//4. 刪除資料 (表單主ID)
 // const result = await dataSource.getRepository("Package").delete(packageId);
 // if (result.affected === 0) {
 //    next(appError(400, "ID錯誤"));
