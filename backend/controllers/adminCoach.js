@@ -2,13 +2,17 @@ const { dataSource } = require("../db/data-source");
 const appError = require("../utils/appError");
 const { isValidString, isInteger, isValidUrl } = require("../utils/validUtils");
 // 可以將使用到的資料庫放置外層共用，不用再 function 裡一直呼叫
-const { In } = require("typeorm");
+const { In, And, MoreThanOrEqual, LessThan, IsNull } = require("typeorm");
 const userRepo = dataSource.getRepository("User");//EntitySchema 的 name
 const coachRepo = dataSource.getRepository("Coach");
 const skillRepo = dataSource.getRepository("Skill");
 const coachSkillRepo = dataSource.getRepository("CoachSkill");
 
 const courseRepo = dataSource.getRepository("Course");
+
+// = M6 = 取得所有方案
+const packageRepo = dataSource.getRepository("Package");
+const bookingRepo = dataSource.getRepository("CourseBooking");
 
 const adminCoachController = {
     //= 關聯表呼叫方法 =
@@ -279,6 +283,81 @@ const adminCoachController = {
                 course: { id, user_id, skill_id, name, description, start_at, end_at, max_participants, meeting_url, created_at, updated_at }
             }
         });
+    },
+    // = M6 =
+    async getRevenue(req, res, next){
+        const { month } = req.query;
+        const { id } = req.user;
+        console.log(month,id);
+        const month_map = {
+            january: 1,
+            february: 2,
+            march: 3,
+            april: 4,
+            may: 5,
+            june: 6,
+            july: 7,
+            august: 8,
+            september: 9,
+            october: 10,
+            november: 11,
+            december: 12
+        }
+
+        // month 沒帶、或不是合法的英文小寫月份名稱 → 欄位未填寫正確
+        if (!isValidString(month) || !(month in month_map)) {
+            return next(appError(400, "欄位未填寫正確"));
+        }
+        const monthNum = month_map[month];
+        // 固定當年
+        const year = new Date().getFullYear();
+        // 單堂均價 = 全部購買方案的 Σprice ÷ Σcredit_amount（所有方案一起算，不是只算某一包）
+        // 所有方案價個總和 / 所有方案堂數
+        const findPackages = await packageRepo.find();
+        // console.log(findPackages);
+        const priceTotal = findPackages.reduce((sum,item)=>sum + item.price, 0);
+        const courseTotal = findPackages.reduce((sum,item)=>sum + item.credit_amount, 0);
+        const avgCoursePrice = courseTotal > 0 ? priceTotal / courseTotal : 0;
+        
+        // 撈出登入教練的課 / 報名未取消 / 報名的 created_at 收尋指定年月
+        const startDay = new Date(Date.UTC(year, monthNum - 1));
+        const endDay = new Date(Date.UTC(year, monthNum));
+        console.log(startDay,endDay);
+        const findBooks = await bookingRepo.find({
+            relations: { 
+                user: true,
+                course: true
+            },
+            where: {
+                cancelled_at: IsNull(),
+                created_at: And(
+                    MoreThanOrEqual(startDay),
+                    LessThan(endDay)
+                ),
+                course:{
+                    user_id: id
+                }
+            }
+        });
+        // 實際未取消報名的堂數
+        const courseCount = findBooks.length;
+        // 報名學生
+        const studentList = findBooks.map((item)=>item.user_id);
+        const studentNum = [...new Set(studentList)];
+        // 課堂分潤
+        console.log(Math.floor(courseCount * avgCoursePrice));
+        const revenue = courseCount > 0 ? Math.floor(courseCount * avgCoursePrice) : 0;
+        const participants = courseCount > 0 ? studentNum.length : 0;
+        const course_count = courseCount > 0 ? courseCount : 0;
+        const resData = {
+            total: {
+                revenue,//上面公式算出的整數營收
+                participants,//該月不重複的報名學員數（同一人報多堂只算 1 人）
+                course_count//該月未取消的報名筆數（⚠️ 欄位名雖然叫 course_count，實際語意是報名數，跟 revenue 公式裡乘的數字是同一個）
+            }
+        }
+
+        res.json({ status: "success", data: resData });
     }
 }
 

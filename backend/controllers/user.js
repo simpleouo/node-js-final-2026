@@ -278,6 +278,11 @@ module.exports = userController;
 //       email: true
 //     }
 //   },
+//   where:{ // 也可以在關聯表上下篩選條件
+//     user:{
+//        id: id
+//     }
+//   },
 //   order: { start_at: "ASC" }// DESC
 // });
 
@@ -292,6 +297,7 @@ module.exports = userController;
 // id: decoded.id,
 // cancelled_at: IsNull()
 // });
+// const { IsNull } = require("typeorm");
 
 // - findOne：
 // const coachData = await coachRepo.findOne({
@@ -362,13 +368,25 @@ module.exports = userController;
 
 // 5.額外工具應用
 // - 時間判斷
-// const { LessThanOrEqual, MoreThan } = require("typeorm");
+// const { LessThanOrEqual, MoreThan, MoreThanOrEqual, LessThan } = require("typeorm");
 // const courses = await courseRepo.find({
 //   where: {
 //     start_at: LessThanOrEqual(new Date()),
 //     end_at: MoreThan(new Date())
 //   },
 // });
+// = 區間使用 =
+// const rows = await bookingRepo.find({
+//   where: {
+//     created_at: And(
+//       MoreThanOrEqual(new Date(2026,12)),
+//       LessThan(new Date("2027-01-01T00:00:00.000Z"))
+//     ),
+//   },
+// });
+// LessThanOrEqual 小於等於 / LessThan 小於
+// MoreThanOrEqual 大於等於 / MoreThan 大於
+
 
 // - 回傳資料筆數計算
 // const used = await courseBookingRepo.count({

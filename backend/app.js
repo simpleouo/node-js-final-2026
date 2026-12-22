@@ -12,7 +12,9 @@ const publicRouter = require("./routes/public");
 const courseRouter = require("./routes/course");
 
 const app = express();
+// 啟用跨來源資源共用（CORS）
 app.use(cors());
+// 前端傳送的是 JSON 格式，必須加上這行
 app.use(express.json());
 
 // M0 healthcheck（下一步實作）

@@ -19,4 +19,7 @@ router.put("/courses/:courseId", isAuth, isCoach, adminCoachController.putCoachC
 
 router.post("/:userId",adminCoachController.beCoach);
 
+// = M6 = 
+router.get("/revenue", isAuth, isCoach, adminCoachController.getRevenue);
+
 module.exports = router;
