@@ -11,6 +11,8 @@ const adminCoachRouter = require("./routes/adminCoach");
 const publicRouter = require("./routes/public");
 const courseRouter = require("./routes/course");
 
+const uploadRouter = require("./routes/upload");
+
 const app = express();
 // 啟用跨來源資源共用（CORS）
 app.use(cors());
@@ -35,6 +37,9 @@ app.use("/api/users",userRouter);
 app.use("/api/admin/coaches",adminCoachRouter);
 app.use("/api",publicRouter);
 app.use("/api/courses",courseRouter);
+
+//= 上傳圖片 =
+app.use('/api/upload', uploadRouter);
 
 // 404 錯誤
 app.use((req, res, next) => {
