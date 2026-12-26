@@ -4,7 +4,7 @@ volumes:
 services:
   # 健身房前端（成品，不要改它 — 它是你的驗收機）
   frontend:
-    build:
+    build: 
       context: ./frontend
       dockerfile: Dockerfile
       args:
@@ -23,7 +23,7 @@ services:
       - "8081:8080"
 
   # PostgreSQL（空的資料庫，等你的後端來建表）
-  postgres:
+  postgres: # D註
     image: postgres:16.4-alpine3.20
     environment:
       - POSTGRES_USER=student
@@ -51,6 +51,9 @@ services:
   #   - 容器裡連資料庫，DB_HOST 不再是 localhost，而是 postgres
   #   - 要有 healthcheck（打你的 GET /healthcheck）
   #   - depends_on postgres 的 healthy
+  # 我自己加的註解筆記：
+  #   - build 參數：如果還沒 build image 這裡可以幫忙建立，
+  #   - build 的 context 參數為後端程式資料夾上下文(./backend)，就是資料夾名稱
   # ============================================================
   # backend:
   #   build:
@@ -71,3 +74,31 @@ services:
   #     interval: 10s
   #     timeout: 3s
   #     retries: 5
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:     # 需要哪些變數？可根據 .env.example 對照補齊
+      - PORT=8080
+      - DB_HOST=postgres # ← 容器內用服務名，不是 localhost # D註 看這
+      - DB_PORT=5432
+      - DB_USERNAME=student
+      - DB_PASSWORD=student666
+      - DB_DATABASE=fitness
+      - JWT_SECRET=hexschool2026finalproject
+      - JWT_EXPIRES_DAY=30d
+      - DB_SYNCHRONIZE=true
+      - DB_ENABLE_SSL=false
+      # …其餘 DB_ 連線資訊與 JWT 設定自行補上
+    depends_on:
+      postgres:
+        condition: service_healthy # ← 等 DB 健康檢查通過才啟動 backend，固定寫法指令
+    healthcheck:
+      # 把網址補成你的 PORT 與 /healthcheck 路徑
+      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:8080/healthcheck').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))\""]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s # 助教資料補上，healthcheck 的「啟動緩衝期」，表示 backend 啟動後給它約 10 秒的緩衝時間
